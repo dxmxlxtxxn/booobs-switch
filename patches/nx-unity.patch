@@ -1,0 +1,321 @@
+diff --git a/Makefile b/Makefile
+index a7741af..2b421a4 100644
+--- a/Makefile
++++ b/Makefile
+@@ -44,7 +44,8 @@ APP_TITLE := nx-unity
+ APP_AUTHOR := nx-unity
+ APP_VERSION := 0.6
+ # name and icon of a particular game (not published)
+--include $(dir $(abspath $(firstword $(MAKEFILE_LIST))))app.mk
++# (APP=name reads app-name.mk instead, for several games in one folder)
++-include $(dir $(abspath $(firstword $(MAKEFILE_LIST))))app$(if $(APP),-$(APP)).mk
+ DATA		:=	data
+ INCLUDES	:=	include
+ #ROMFS	:=	romfs
+diff --git a/build.sh b/build.sh
+index 00afe13..552389d 100755
+--- a/build.sh
++++ b/build.sh
+@@ -3,5 +3,5 @@
+ cd "$(dirname "$0")" || exit 1
+ python gen_imports.py "$1" source/bionic.c,source/android.c source/imports_stubs.s source/imports_table.c || exit 1
+ export NXU_DIR="$(cygpath -m "$PWD")"
+-C:/devkitPro/msys2/usr/bin/bash.exe -lc "cd \"\$(cygpath -u '$NXU_DIR')\" && make -j6" >build.log 2>&1 </dev/null; r=$?
++C:/devkitPro/msys2/usr/bin/bash.exe -lc "cd \"\$(cygpath -u '$NXU_DIR')\" && make -j6 APP='$APP'" >build.log 2>&1 </dev/null; r=$?
+ grep -E "error|warning|undefined|\*\*\*|No such" build.log | head -${LINES_MAX:-40}; echo "make rc $r"; exit $r
+diff --git a/gen_imports.py b/gen_imports.py
+index 9d14fe0..603123c 100644
+--- a/gen_imports.py
++++ b/gen_imports.py
+@@ -11,6 +11,8 @@ strxfrm_l swprintf time tolower_l toupper_l towlower towlower_l towupper_l unset
+ wcsnrtombs wcstod wcstof wcstol wcstold wcstoll wcstoul wcstoull wcsxfrm_l wctob wmemchr wmemcmp wmemcpy wmemmove wmemset strftime strftime_l
+ isdigit_l islower_l isupper_l iswalpha_l iswblank_l iswcntrl_l iswdigit_l iswlower_l iswprint_l iswpunct_l iswspace_l iswupper_l iswxdigit_l isxdigit_l
+ fnmatch inflate inflateEnd inflateInit2_ environ
++isalnum isalpha isdigit islower isupper isxdigit ispunct isprint iscntrl isgraph iswalpha iswblank iswcntrl iswdigit iswlower iswprint iswpunct iswspace iswupper iswxdigit tolower toupper towlower towupper
++nearbyint nearbyintf strcoll strxfrm wcscoll wcsxfrm
+ acos acosf acosh asin asinf asinh atan atan2 atan2f atanf atanh cbrt cbrtf cos cosf cosh coshf exp exp2 exp2f expf expm1 fmod fmodf frexp frexpf hypot hypotf
+ log log10 log10f log1p log2 log2f logb logbf logf modf modff nan nextafter nextafterf pow powf remainder remainderf rint rintf round roundf scalbn scalbnf sin sincos sincosf sinf
+ sinh sinhf sqrt sqrtf tan tanf tanh tanhf ceil ceilf floor floorf trunc truncf lround lroundf lrint lrintf fmaf fma copysign ilogb""".split())
+diff --git a/source/android.c b/source/android.c
+index 449e922..44557f4 100644
+--- a/source/android.c
++++ b/source/android.c
+@@ -45,12 +45,15 @@ u64 thread_ticks(Handle h);
+ static u64 g_work, g_wait, g_seen; static Handle g_gfx;
+ void frame_stats(u64* work, u64* wait) { if (work) { *work = g_work; *wait = g_wait; } g_work = g_wait = 0; }
+ BX(EGLBoolean, eglSwapBuffers)(EGLDisplay d, EGLSurface s) {
++#ifdef MOUSE
++    void mouse_draw(void); mouse_draw();
++#endif
+     if (g_capture < 0) { FILE* f = fopen(ROOT "/capture.txt", "r"); g_capture = f != NULL; if (f) fclose(f); }
+     if (++g_swaps % 300 == 150 && g_capture) {
+         GLint rb = 0, fb = 0, w = 0, h = 0; bx_eglQuerySurface(d, s, EGL_WIDTH, &w); bx_eglQuerySurface(d, s, EGL_HEIGHT, &h);
+         GLenum before = glGetError(); GLint pk[4]; glGetIntegerv(GL_PACK_ROW_LENGTH, &pk[0]); glGetIntegerv(GL_PACK_SKIP_PIXELS, &pk[1]); glGetIntegerv(GL_PACK_SKIP_ROWS, &pk[2]); glGetIntegerv(GL_SAMPLES, &pk[3]); glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &rb); glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &fb);
+         glBindFramebuffer(GL_READ_FRAMEBUFFER, 0); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0); u8* p = malloc(4 * w * h + 1);
+-        glPixelStorei(GL_PACK_ALIGNMENT, 4); glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, p); GLenum e = glGetError();
++        glPixelStorei(GL_PACK_ALIGNMENT, 4); glPixelStorei(GL_PACK_ROW_LENGTH, w); for (int x = 0; x < w; x += 256) glReadPixels(x, 0, w - x < 256 ? w - x : 256, h, GL_RGBA, GL_UNSIGNED_BYTE, p + 4 * x); glPixelStorei(GL_PACK_ROW_LENGTH, pk[0]); GLenum e = glGetError();
+         u64 sum = 0; int lit = 0; for (int i = 0; i < w * h; i++) { int v = p[4 * i] + p[4 * i + 1] + p[4 * i + 2]; sum += v; lit += v > 30; }
+         out("  pack row %d skip %d,%d samples %d", pk[0], pk[1], pk[2], pk[3]); out("picture %u: %dx%d, average %d, %d%% of pixels lit, GL errors 0x%x 0x%x, renderer %s", g_swaps, w, h, (int)(sum / 3 / (w * h > 0 ? w * h : 1)), lit * 100 / (w * h > 0 ? w * h : 1), before, e, glGetString(GL_RENDERER));
+         FILE* f = fopen(ROOT "/frame.bmp", "wb");
+diff --git a/source/bionic.c b/source/bionic.c
+index b4c6efa..ef727eb 100644
+--- a/source/bionic.c
++++ b/source/bionic.c
+@@ -233,7 +233,17 @@ BX(void*, localtime)(const time_t* t) { return bx_localtime_r(t, &self()->tm); }
+ s64 g_lib_heap, g_map_heap;
+ #define CNT(p, sign) __atomic_fetch_add(&g_lib_heap, sign (s64)malloc_usable_size(p), __ATOMIC_RELAXED)
+ BX(void*, malloc)(size_t n) { void* p = malloc(n); if (p) CNT(p, +); return p; }
+-BX(void*, calloc)(size_t a, size_t b) { void* p = calloc(a, b); if (p) CNT(p, +); return p; }
++#ifdef STACKDBG
++static int g_deep;
++static void deep(void) {
++    u64* fp = __builtin_frame_address(0); if (g_deep) return; MemoryInfo m; u32 p; if (R_FAILED(svcQueryMemory(&m, &p, (u64)fp)) || (u64)fp - m.addr > 0x10000) return;
++    g_deep = 1; out("  deep: stack region %lx + %lx", m.addr, m.size); out("  deep: fp %lx: %lx %lx", (u64)fp, fp[0], fp[1]); u64 last = 0; int n = 0;
++    for (u64* q = fp; (u64)q < m.addr + m.size && n < 70; q++) for (int k = 0; k < g_nmod; k++) if (*q >= (u64)g_mod[k].base && *q < (u64)g_mod[k].base + 0x4000000 && *q != last && !(*q & 3)) { last = *q; n++; out("  deep +%lx: %s", (u64)q - (u64)fp, mod_where((void*)*q, (char[96]){0}, 96)); break; }
++}
++#else
++#define deep()
++#endif
++BX(void*, calloc)(size_t a, size_t b) { deep(); void* p = calloc(a, b); if (p) CNT(p, +); return p; }
+ BX(void*, memalign)(size_t a, size_t n) { void* p = memalign(a, n); if (p) CNT(p, +); return p; }
+ BX(void*, realloc)(void* q, size_t n) { if (q) CNT(q, -); void* p = realloc(q, n); if (p) CNT(p, +); else if (q && n) CNT(q, +); return p; }
+ BX(void, free)(void* p) { if (p) { CNT(p, -); free(p); } }
+@@ -253,8 +263,8 @@ BX(void*, mmap)(void* addr, size_t len, int prot, int flags, int fd, long off) {
+         if (vm_commit(addr, len)) { fail(12); return (void*)-1; }
+         vm_zero(addr, len); return addr;
+     }
++    if (flags & 0x10) { memset(addr, 0, len); return addr; }             // MAP_FIXED over a range handed out before (also PROT_NONE: Unity 2021's collector gives pages back this way)
+     if (!prot) { void* r = vm_reserve(len); if (r) return r; out("  mmap: cannot reserve %zu MB", len >> 20); }
+-    if (flags & 0x10) { memset(addr, 0, len); return addr; }             // MAP_FIXED over a range handed out before
+     void* p = memalign(0x1000, len);
+     if (len >= 16 << 20 || !p) { char w[64]; out("  mmap %zu MB prot %d%s, from %s", len >> 20, prot, p ? "" : " FAILED", mod_where(__builtin_return_address(0), w, sizeof w)); }
+     if (!p) { fail(12); return (void*)-1; }
+@@ -626,18 +636,24 @@ BX(int, dladdr)(const void* a, BDlInfo* o) {
+ }
+ static __thread char g_dlerr[160]; static __thread int g_dlbad;
+ static const char g_system_lib[] = "system";                // handle for the libraries this program stands in for
++static const char g_steam_lib[] = "steam";                 // Steam's library: every function answers 0, so a game sees "Steam is not running" and goes on without it
++static long steam_none(void) { return 0; }
+ BX(void*, dlopen)(const char* p, int f) {
+     if (!p) return (void*)g_system_lib;
+     const char* n = bx_basename(p);
+     for (int i = 0; i < g_nmod; i++) if (!strcmp(n, g_mod[i].name)) return &g_mod[i];
++    if (strstr(n, "steam_api")) { static int told; if (!told++) out("  Steam library asked for: answering that Steam is not running"); return (void*)g_steam_lib; }
+     static const char* const S[] = { "libc.so", "libm.so", "libdl.so", "liblog.so", "libandroid.so", "libEGL.so", "libz.so", "libGLESv2.so", "libGLESv3.so" };
+     for (size_t i = 0; i < sizeof S / sizeof *S; i++) if (!strcmp(n, S[i])) return (void*)g_system_lib;
+     out("  dlopen %s: not available", p); snprintf(g_dlerr, sizeof g_dlerr, "library %s not found", p); g_dlbad = 1; return NULL;
+ }
+ BX(void*, dlsym)(void* h, const char* n) {
+-    void* a = NULL;
++    void* a = NULL; if (h == (void*)g_steam_lib) return steam_none;
+     if (h && h != (void*)-1 && h != (void*)g_system_lib) a = mod_sym(h, n);
+     else { int t; for (int i = 0; i < g_nmod && !a; i++) a = mod_sym(&g_mod[i], n); if (!a) { a = import_find(n, &t); if (a && t) a = NULL; } if (!a && !strncmp(n, "gl", 2)) a = gl_lookup(n); }
++#ifdef MOUSE
++    void* mouse_hook(const char*, void*); if (a) a = mouse_hook(n, a);
++#endif
+     if (!a) { out("  dlsym %s: not found", n); snprintf(g_dlerr, sizeof g_dlerr, "symbol %s not found", n); g_dlbad = 1; }
+     return a;
+ }
+diff --git a/source/input.c b/source/input.c
+index 31ee3dd..4dfacc7 100644
+--- a/source/input.c
++++ b/source/input.c
+@@ -42,6 +42,11 @@ static int device_add(Module* il) {
+ u64 input_frame(int frame) {        // returns the pressed buttons
+     static int begun; if (!begun) { begun = 1; padInitializeDefault(&g_pad); script_load(); }
+     padUpdate(&g_pad); u64 b = padGetButtons(&g_pad); HidAnalogStickState l = padGetStickPos(&g_pad, 0), r = padGetStickPos(&g_pad, 1);
++#ifdef MOUSE
++    void mouse_frame(int, u64, float, float); u64 bb = b; float mx = l.x / 32767.f, my = l.y / 32767.f;
++    for (int i = 0; i < g_nsteps; i++) if (frame >= g_step[i].at && frame < g_step[i].at + g_step[i].n) { bb |= g_step[i].b; if (g_step[i].x) mx = g_step[i].x; if (g_step[i].y) my = g_step[i].y; }
++    mouse_frame(frame, bb, mx, my); return b;
++#endif
+     if (frame < 5) return b;
+     if (!g_dev) { Module* il = NULL; for (int i = 0; i < g_nmod; i++) if (!strcmp(g_mod[i].name, "libil2cpp.so")) il = &g_mod[i]; g_dev = device_add(il); }
+     if (g_dev < 0) return b;
+diff --git a/source/jni.c b/source/jni.c
+index 39f4e6b..ffdf60a 100644
+--- a/source/jni.c
++++ b/source/jni.c
+@@ -35,7 +35,7 @@ enum { R_NUM = 1, R_STR, R_FILE, R_FLT, R_NULL, R_SELF, R_ARG0, R_TEXT, R_OBJ };
+ typedef struct { const char *cls, *name; int kind; double num; const char* str; } Fix;       // cls NULL: any class
+ int g_width = 1280, g_height = 720;
+ static Fix g_fix[] = {
+-    {NULL, "getPackageName", R_STR, 0, "com.nunholy.probe"}, {NULL, "getPackageCodePath", R_STR, 0, "/app/base.apk"},
++    {NULL, "getPackageName", R_STR, 0, "com." GAME ".probe"}, {NULL, "getPackageCodePath", R_STR, 0, "/app/base.apk"},
+     {NULL, "getPackageResourcePath", R_STR, 0, "/app/base.apk"},
+     {NULL, "getFilesDir", R_FILE, 0, "/data/files"}, {NULL, "getCacheDir", R_FILE, 0, "/data/cache"}, {NULL, "getExternalCacheDir", R_FILE, 0, "/data/cache"},
+     {NULL, "getExternalFilesDir", R_FILE, 0, "/data/files"}, {NULL, "getObbDir", R_FILE, 0, "/data/obb"}, {NULL, "getExternalStorageDirectory", R_FILE, 0, "/data"},
+@@ -53,6 +53,7 @@ static Fix g_fix[] = {
+     {"android/view/Display$Mode", "getPhysicalWidth", R_NUM, 1280}, {"android/view/Display$Mode", "getPhysicalHeight", R_NUM, 720}, {"android/view/Display$Mode", "getRefreshRate", R_FLT, 60},
+     {"android/view/Surface", "isValid", R_NUM, 1}, {"android/content/res/Configuration", "orientation", R_NUM, 2},
+     {"java/util/Locale", "getLanguage", R_STR, 0, "en"}, {"java/util/Locale", "getCountry", R_STR, 0, "US"}, {"java/util/Locale", "toString", R_STR, 0, "en_US"},
++    {"java/lang/StringBuilder", "toString", R_STR, 0, "-disableOpenSL"},      // the engine builds its command line this way; this selects the FMODAudioDevice output
+     {"java/lang/String", "toString", R_SELF}, {"java/lang/String", "getBytes", R_OBJ}, {"java/lang/Class", "getName", R_OBJ}, {NULL, "getClassLoader", R_OBJ},
+     {NULL, "checkCallingOrSelfPermission", R_NUM, 0}, {NULL, "getStringExtra", R_NULL}, {NULL, "getExtras", R_NULL}, {NULL, "getCutout", R_NULL},
+     {"org/fmod/FMODAudioDevice", NULL, R_OBJ}, {NULL, "findLibrary", R_OBJ}, {"java/util/Scanner", "next", R_OBJ}, {"java/util/Locale", "toLanguageTag", R_STR, 0, "en-US"}, {"java/lang/String", "equals", R_OBJ}, {"java/lang/String", "length", R_OBJ}, {"android/provider/Settings$Secure", "getString", R_STR, 0, "6e756e686f6c7901"},
+diff --git a/source/mouse.c b/source/mouse.c
+new file mode 100644
+index 0000000..fb95895
+--- /dev/null
++++ b/source/mouse.c
+@@ -0,0 +1,76 @@
++// Mouse for games that read UnityEngine.Input: a finger on the screen, or a cursor moved with a stick and pressed with A.
++// The engine hands its C# functions to the scripts by name (il2cpp_add_internal_call); the mouse ones are answered here instead.
++// ROOT/touch.txt drives it for tests: lines "frame frames x y" (pixels from the top left).
++#include <stdio.h>
++#include <string.h>
++#include <GLES3/gl3.h>
++#include "nxu.h"
++#ifdef MOUSE
++extern int g_width, g_height;
++static float g_x = 640, g_y = 360; static u8 g_now, g_was; static volatile int g_cursor; static int g_n;    // buttons: 1 left, 2 right
++static struct { int at, n, x, y; } g_script[256];
++static u32 g_keys, g_keys_was;                                                  // Escape, Return, Space, arrows
++static int key_bit(int k) { static const int K[] = { 27, 13, 32, 273, 274, 275, 276 }; for (int i = 0; i < 7; i++) if (K[i] == k) return 1 << i; return 0; }
++static void pos(float* v) { v[0] = g_x; v[1] = g_height - 1 - g_y; v[2] = 0; }
++static u8 held(int b) { return b >= 0 && b < 2 && g_now >> b & 1; }
++static u8 down(int b) { return b >= 0 && b < 2 && (g_now & ~g_was) >> b & 1; }
++static u8 up(int b) { return b >= 0 && b < 2 && (g_was & ~g_now) >> b & 1; }
++static u8 present(void) { return 1; }
++static u8 key(int k) { return (g_keys & key_bit(k)) != 0; }
++static u8 key_down(int k) { return (g_keys & ~g_keys_was & key_bit(k)) != 0; }
++static u8 key_up(int k) { return (g_keys_was & ~g_keys & key_bit(k)) != 0; }
++static u8 any(void) { return g_now || g_keys; }
++static u8 any_down(void) { return (g_now & ~g_was) || (g_keys & ~g_keys_was); }
++static const struct { const char* n; void* f; } R[] = {
++    {"get_mousePosition_Injected", pos}, {"GetMouseButton", held}, {"GetMouseButtonDown", down}, {"GetMouseButtonUp", up},
++    {"get_mousePresent", present}, {"GetKeyInt", key}, {"GetKeyDownInt", key_down}, {"GetKeyUpInt", key_up}, {"get_anyKey", any}, {"get_anyKeyDown", any_down},
++};
++static void (*add_icall)(const char*, void*);
++static void add_icall_hook(const char* n, void* f) {
++    static const char P[] = "UnityEngine.Input::"; static int got;
++    if (!strncmp(n, P, sizeof P - 1)) for (size_t i = 0; i < sizeof R / sizeof *R; i++) if (!strcmp(n + sizeof P - 1, R[i].n)) { f = R[i].f; if (++got == sizeof R / sizeof *R) out("mouse: all %d functions answered here", got); }
++    add_icall(n, f);
++}
++void* mouse_hook(const char* sym, void* f) { if (strcmp(sym, "il2cpp_add_internal_call")) return f; add_icall = f; return add_icall_hook; }
++
++static float g_cx, g_cy, g_dx, g_dy; static int g_click, g_drag;
++void mouse_click(float x, float y) { g_cx = x; g_cy = y; g_click = 5; }        // tests
++void mouse_drag(float x, float y, float x2, float y2) { g_cx = x; g_cy = y; g_dx = x2; g_dy = y2; g_drag = 40; }
++void mouse_frame(int frame, u64 b, float lx, float ly) {
++    static int begun; static u64 t; u64 now = armGetSystemTick(); float dt = t ? armTicksToNs(now - t) / 1e9f : 0; t = now; if (dt > 0.05f) dt = 0.05f;
++    if (!begun) {
++        begun = 1; hidInitializeTouchScreen(); FILE* f = fopen(ROOT "/touch.txt", "r");
++        while (f && g_n < 256 && fscanf(f, "%d %d %d %d", &g_script[g_n].at, &g_script[g_n].n, &g_script[g_n].x, &g_script[g_n].y) == 4) g_n++;
++        if (f) { fclose(f); out("touch script: %d steps", g_n); }
++    }
++    g_was = g_now; g_keys_was = g_keys; HidTouchScreenState s = {0}; int touch = hidGetTouchScreenStates(&s, 1) && s.count > 0; float x = 0, y = 0;
++    if (touch) { x = s.touches[0].x * g_width / 1280.f; y = s.touches[0].y * g_height / 720.f; }
++    for (int i = 0; i < g_n; i++) if (frame >= g_script[i].at && frame < g_script[i].at + g_script[i].n) { touch = 1; x = g_script[i].x; y = g_script[i].y; if (frame == g_script[i].at) out("touch script: %d,%d at frame %d", g_script[i].x, g_script[i].y, frame); }
++    if (g_drag > 0) { float k = g_drag > 30 ? 0 : g_drag < 10 ? 1 : (30 - g_drag) / 20.f; g_drag--; touch = 1; x = g_cx + (g_dx - g_cx) * k; y = g_cy + (g_dy - g_cy) * k; }
++    if (g_click > 0) { g_click--; touch = 1; x = g_cx; y = g_cy; }
++    if (touch) { g_x = x; g_y = y; g_cursor = 0; g_now = 1; }
++    else {
++        float m = lx * lx + ly * ly;
++        if (m > 0.03f) { float v = (150 + 1000 * m) * dt; g_x += lx * v; g_y -= ly * v; g_cursor = 1; }
++        g_x = g_x < 0 ? 0 : g_x > g_width - 1 ? g_width - 1 : g_x; g_y = g_y < 0 ? 0 : g_y > g_height - 1 ? g_height - 1 : g_y;
++        g_now = (b & HidNpadButton_A ? 1 : 0) | (b & HidNpadButton_X ? 2 : 0);
++    }
++    g_keys = (b & (HidNpadButton_B | HidNpadButton_Plus) ? 1 : 0) | (b & HidNpadButton_Up ? 8 : 0) | (b & HidNpadButton_Down ? 16 : 0) | (b & HidNpadButton_Right ? 32 : 0) | (b & HidNpadButton_Left ? 64 : 0);
++}
++
++// an arrow, painted over the finished picture by clearing small rectangles; every state used is put back
++void mouse_draw(void) {
++    if (!g_cursor) return;
++    GLint fb, box[4]; GLfloat col[4]; GLboolean mask[4], sc = glIsEnabled(GL_SCISSOR_TEST);
++    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &fb); glGetIntegerv(GL_SCISSOR_BOX, box); glGetFloatv(GL_COLOR_CLEAR_VALUE, col); glGetBooleanv(GL_COLOR_WRITEMASK, mask);
++    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0); glEnable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1);
++    for (int pass = 0; pass < 2; pass++) {
++        glClearColor(pass, pass, pass, 1);
++        for (int i = 0; i < 12; i++) {              // rows of 2 pixels, black first and a smaller white one inside
++            int w = i < 9 ? 2 * (i + 1) : 2 * (12 - i) + 2, x = (int)g_x, y = g_height - (int)g_y - 2 * (i + 1); if (pass) { if (i < 1 || i > 10 || w <= 4) continue; x += 2; w -= 4; }
++            glScissor(x, y, w, 2); glClear(GL_COLOR_BUFFER_BIT);
++        }
++    }
++    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fb); glScissor(box[0], box[1], box[2], box[3]); if (!sc) glDisable(GL_SCISSOR_TEST); glClearColor(col[0], col[1], col[2], col[3]); glColorMask(mask[0], mask[1], mask[2], mask[3]);
++}
++#endif
+diff --git a/source/nxu.h b/source/nxu.h
+index 4abc376..f22d365 100644
+--- a/source/nxu.h
++++ b/source/nxu.h
+@@ -5,7 +5,10 @@
+ #include <stdint.h>
+ #include <switch.h>
+ 
+-#define ROOT "sdmc:/nunholy"
++#ifndef GAME
++#define GAME "nunholy"       // folder on the SD card; app.mk can set it
++#endif
++#define ROOT "sdmc:/" GAME
+ 
+ // --- log (screen + debug output + ROOT/log.txt) ---
+ void out(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+diff --git a/source/quality.c b/source/quality.c
+index 51b61e7..2e3fa30 100644
+--- a/source/quality.c
++++ b/source/quality.c
+@@ -44,6 +44,55 @@ static Arr* all_of(const char* ns, const char* n) {       // every loaded object
+     void* c = cls(ns, n), *r = cls("UnityEngine", "Resources"); if (!c || !r) return NULL;
+     void* a[] = { I.type_object(I.type(c)) }; return call(r, "FindObjectsOfTypeAll", 1, NULL, a);
+ }
++// ---- ROOT/objects.txt present: every few seconds the log lists the scene, its texts, and where everything clickable is
++typedef struct { float x, y, z; } V3;
++static void* get(void* o, const char* n) { return o ? call(I.klass(o), n, 0, o, NULL) : NULL; }
++static const char* text(void* str) { static char b[4][72]; static int k; char* d = b[k++ & 3]; int n = str ? *(int*)((u8*)str + 16) : 0, j = 0; u16* c = (u16*)((u8*)str + 20); for (int i = 0; i < n && j < 70; i++) d[j++] = c[i] < 32 ? ' ' : c[i] < 127 ? c[i] : '?'; d[j] = 0; return d; }
++static int spot(void* cam, void* o, V3* v, int ui) {
++    void* t = get(o, "get_transform"), *p = get(t, "get_position"); if (!p) return 0; *v = *(V3*)I.unbox(p);
++    if (ui) { void* q = get(t, "get_rect"); if (q) { float* f = I.unbox(q); V3 c = { f[0] + f[2] / 2, f[1] + f[3] / 2, 0 }; void* a[] = { &c }, *w = call(I.klass(t), "TransformPoint", 1, t, a); if (w) *v = *(V3*)I.unbox(w); } }
++    if (cam) { void* a[] = { v }, *w = call(I.klass(cam), "WorldToScreenPoint", 1, cam, a); if (!w) return 0; *v = *(V3*)I.unbox(w); } return 1;
++}
++#ifdef MOUSE
++static void objects(int frame) {
++    static int on = -1; if (on < 0) { FILE* f = fopen(ROOT "/objects.txt", "r"); on = f != NULL; if (f) fclose(f); } if (!on) return;
++    static int play = -1; if (play < 0) { FILE* f = fopen(ROOT "/auto.txt", "r"); play = f != NULL; if (f) fclose(f); }
++    if (play && frame % 16 == 10) {                 // auto.txt: answer dialogues with the first option, press Continue
++        extern int g_height; void mouse_click(float x, float y); const char* const want[] = { "Option View", "Continue Button" };
++        static int turn; turn++; for (int k = turn & 1, done = 0; k < 2 && !done; k++) { Arr* a = all_of(k ? "UnityEngine.UI" : "TMPro", k ? "Button" : "TextMeshProUGUI"); V3 best = {0};
++            for (size_t i = 0; a && i < a->n; i++) { void* o = a->v[i]; if (strncmp(text(get(o, "get_name")), want[k], strlen(want[k])) || get_i(get(o, "get_gameObject"), "get_activeInHierarchy", 1) != 1) continue;
++                void* cv = k ? get(get(o, "get_targetGraphic"), "get_canvas") : get(o, "get_canvas"), *cam = cv && get_i(cv, "get_renderMode", 4) ? get(cv, "get_worldCamera") : NULL; V3 v; if (spot(cam, o, &v, 1) && (!done || v.y > best.y)) { best = v; done = 1; } }
++            if (done) mouse_click(best.x, g_height - best.y); }
++    }
++    static int board; void* lv; Arr* la;
++    if (play && frame % 90 == 60 && cls("_Match3.Scripts", "BELevel") && (la = all_of("_Match3.Scripts", "BELevel")) && la->n) {       // this game's board: drag a gem along its row, later win
++        lv = NULL; for (size_t i = 0; i < la->n; i++) if (get_i(get(la->v[i], "get_gameObject"), "get_activeInHierarchy", 1) == 1) lv = la->v[i];
++        extern int g_height; void mouse_drag(float, float, float, float); Arr* a = all_of("_Match3.Scripts", "Gem"); void* c2 = cls("UnityEngine", "Camera"), *cam = call(c2, "get_main", 0, NULL, NULL); V3 g[128]; int n = 0;
++        for (size_t i = 0; a && i < a->n && n < 128; i++) if (get_i(get(a->v[i], "get_gameObject"), "get_activeInHierarchy", 1) == 1 && spot(cam, a->v[i], &g[n], 0)) n++;
++        if (lv && n) {
++            int locked = get_i(lv, "get_InputLocked", 1); board++;
++            if (board == 14) { out("board: winning now"); call(I.klass(lv), "ExitLevelWonGame", 0, lv, NULL); }
++            else for (int t = 0, i = board * 7 % n; t < n; t++, i = (i + 1) % n) { int j = 0; for (; j < n; j++) { float dx = g[j].x - g[i].x, dy = g[j].y - g[i].y; if (dy * dy < 9 && dx * dx > 400 && dx * dx < 200 * 200) break; } if (j < n) { out("board: %d gems, locked %d, drag %.0f,%.0f to %.0f,%.0f", n, locked, g[i].x, g_height - g[i].y, g[j].x, g_height - g[j].y); mouse_drag(g[i].x, g_height - g[i].y, g[j].x, g_height - g[j].y); break; } }
++        }
++    }
++    if (frame % 150 != 20) return;
++    extern int g_height; void* sm = cls("UnityEngine.SceneManagement", "SceneManager"), *sc = sm ? call(sm, "GetActiveScene", 0, NULL, NULL) : NULL, *nm = sc ? call(I.klass(sc), "get_name", 0, I.unbox(sc), NULL) : NULL;
++    void* cc = cls("UnityEngine", "Camera"), *mainc = cc ? call(cc, "get_main", 0, NULL, NULL) : NULL; out("objects: frame %d, scene %s, camera %s", frame, text(nm), mainc ? text(get(mainc, "get_name")) : "none");
++    static const struct { const char *ns, *n; int kind; } K[] = { {"UnityEngine.UI", "Button", 1}, {"UnityEngine", "Collider2D", 0}, {"TMPro", "TextMeshProUGUI", 2}, {"UnityEngine.UI", "Text", 2}, {"TMPro", "TextMeshPro", 0}, {"UnityEngine.Video", "VideoPlayer", 3} };
++    for (int k = 0; k < 6; k++) {
++        Arr* a = all_of(K[k].ns, K[k].n); int shown = 0;
++        for (size_t i = 0; a && i < a->n && shown < 40; i++) {
++            void* o = a->v[i], *g = get(o, "get_gameObject"); if (get_i(g, "get_activeInHierarchy", 1) != 1) continue; shown++;
++            void* cam = mainc; if (K[k].kind == 1 || K[k].kind == 2) { void* gr = K[k].kind == 1 ? get(o, "get_targetGraphic") : o, *cv = gr ? get(gr, "get_canvas") : NULL; cam = cv && get_i(cv, "get_renderMode", 4) ? get(cv, "get_worldCamera") : NULL; }
++            V3 v = {0}; if (!spot(cam, o, &v, K[k].kind == 1 || K[k].kind == 2)) continue;
++            out("  %s %s at %.0f,%.0f%s%s%s", K[k].n, text(get(o, "get_name")), v.x, g_height - v.y, get_i(o, "get_enabled", 1) ? "" : " (off)", K[k].kind == 2 || k == 4 ? ": " : "", K[k].kind == 2 || k == 4 ? text(get(o, "get_text")) : "");
++            if (K[k].kind == 3) out("    playing %d, prepared %d, frame %lld", get_i(o, "get_isPlaying", 1), get_i(o, "get_isPrepared", 1), (long long)({ void* q = get(o, "get_frame"); q ? *(s64*)I.unbox(q) : -9; }));
++        }
++    }
++}
++#else
++#define objects(f)
++#endif
+ #define URP "UnityEngine.Rendering.Universal"
+ 
+ // ---- settings
+@@ -86,6 +135,7 @@ static const struct { const char* name; Q q; int fast; } SW[] = {
+ void quality_frame(int frame, u64 buttons) {
+     static int at = -1, first, prof; static u64 t0, hold; u64 now = armGetSystemTick();
+     if (frame < 5 || !ready()) return;
++    objects(frame);
+     if (frame == 5) { load(); clocks_log("at start"); clocks_fast(g_fast); clocks_log("chosen"); }
+     int combo = (buttons & HidNpadButton_StickL) && (buttons & HidNpadButton_StickR); if (!combo) hold = 0; else if (!hold) hold = now;
+     if (at < 0 && hold && armTicksToNs(now - hold) > 1000000000ull) { out("== sweep starts"); at = 0; t0 = 0; hold = 0; }

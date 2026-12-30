@@ -1,0 +1,97 @@
+Sirenix.Serialization.DictionaryFormatter`2[[_Match3.Scripts.GemType, Assembly-CSharp],[_Match3.Scripts.GemDefinition, Assembly-CSharp]], Sirenix.Serialization
+Sirenix.Serialization.EnumSerializer`1[[_Match3.Scripts.GemType, Assembly-CSharp]], Sirenix.Serialization
+Sirenix.Serialization.Serializer`1[[_Match3.Scripts.GemType, Assembly-CSharp]], Sirenix.Serialization
+Sirenix.Serialization.ComplexTypeSerializer`1[[_Match3.Scripts.GemDefinition, Assembly-CSharp]], Sirenix.Serialization
+System.Collections.Generic.Dictionary`2[[_Match3.Scripts.GemType, Assembly-CSharp],[_Match3.Scripts.GemDefinition, Assembly-CSharp]], mscorlib
+System.Collections.Generic.KeyValuePair`2[[_Match3.Scripts.GemType, Assembly-CSharp],[_Match3.Scripts.GemDefinition, Assembly-CSharp]], mscorlib
+System.Collections.Generic.List`1[[_Match3.Scripts.GemType, Assembly-CSharp]], mscorlib
+Sirenix.Serialization.ComplexTypeSerializer`1[[UnityEngine.Color, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.Serializer`1[[UnityEngine.Color, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.MinimalBaseFormatter`1[[UnityEngine.Color, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ReflectionFormatter`1[[UnityEngine.Color, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.BaseFormatter`1[[UnityEngine.Color, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ComplexTypeSerializer`1[[UnityEngine.Color32, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.Serializer`1[[UnityEngine.Color32, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.MinimalBaseFormatter`1[[UnityEngine.Color32, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ReflectionFormatter`1[[UnityEngine.Color32, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.BaseFormatter`1[[UnityEngine.Color32, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ComplexTypeSerializer`1[[UnityEngine.Vector2, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.Serializer`1[[UnityEngine.Vector2, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.MinimalBaseFormatter`1[[UnityEngine.Vector2, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ReflectionFormatter`1[[UnityEngine.Vector2, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.BaseFormatter`1[[UnityEngine.Vector2, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ComplexTypeSerializer`1[[UnityEngine.Vector3, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.Serializer`1[[UnityEngine.Vector3, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.MinimalBaseFormatter`1[[UnityEngine.Vector3, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ReflectionFormatter`1[[UnityEngine.Vector3, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.BaseFormatter`1[[UnityEngine.Vector3, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ComplexTypeSerializer`1[[UnityEngine.Vector4, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.Serializer`1[[UnityEngine.Vector4, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.MinimalBaseFormatter`1[[UnityEngine.Vector4, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ReflectionFormatter`1[[UnityEngine.Vector4, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.BaseFormatter`1[[UnityEngine.Vector4, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ComplexTypeSerializer`1[[UnityEngine.Vector2Int, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.Serializer`1[[UnityEngine.Vector2Int, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.MinimalBaseFormatter`1[[UnityEngine.Vector2Int, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ReflectionFormatter`1[[UnityEngine.Vector2Int, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.BaseFormatter`1[[UnityEngine.Vector2Int, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ComplexTypeSerializer`1[[UnityEngine.Vector3Int, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.Serializer`1[[UnityEngine.Vector3Int, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.MinimalBaseFormatter`1[[UnityEngine.Vector3Int, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ReflectionFormatter`1[[UnityEngine.Vector3Int, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.BaseFormatter`1[[UnityEngine.Vector3Int, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ComplexTypeSerializer`1[[UnityEngine.Quaternion, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.Serializer`1[[UnityEngine.Quaternion, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.MinimalBaseFormatter`1[[UnityEngine.Quaternion, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ReflectionFormatter`1[[UnityEngine.Quaternion, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.BaseFormatter`1[[UnityEngine.Quaternion, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ComplexTypeSerializer`1[[UnityEngine.Rect, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.Serializer`1[[UnityEngine.Rect, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.MinimalBaseFormatter`1[[UnityEngine.Rect, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ReflectionFormatter`1[[UnityEngine.Rect, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.BaseFormatter`1[[UnityEngine.Rect, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ComplexTypeSerializer`1[[UnityEngine.Bounds, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.Serializer`1[[UnityEngine.Bounds, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.MinimalBaseFormatter`1[[UnityEngine.Bounds, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ReflectionFormatter`1[[UnityEngine.Bounds, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.BaseFormatter`1[[UnityEngine.Bounds, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ComplexTypeSerializer`1[[UnityEngine.LayerMask, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.Serializer`1[[UnityEngine.LayerMask, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.MinimalBaseFormatter`1[[UnityEngine.LayerMask, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.ReflectionFormatter`1[[UnityEngine.LayerMask, UnityEngine.CoreModule]], Sirenix.Serialization
+Sirenix.Serialization.BaseFormatter`1[[UnityEngine.LayerMask, UnityEngine.CoreModule]], Sirenix.Serialization
+System.Func`2[[System.Single, mscorlib],[System.Int32, mscorlib]], mscorlib
+System.Func`2[[System.Int32, mscorlib],[System.Int32, mscorlib]], mscorlib
+System.Func`2[[System.Single, mscorlib],[System.Single, mscorlib]], mscorlib
+System.Func`1[[System.Single, mscorlib]], mscorlib
+System.Func`1[[System.Int32, mscorlib]], mscorlib
+System.Func`1[[System.Boolean, mscorlib]], mscorlib
+System.Func`3[[System.Single, mscorlib],[System.Single, mscorlib],[System.Single, mscorlib]], mscorlib
+System.Func`3[[System.Single, mscorlib],[System.Int32, mscorlib],[System.Single, mscorlib]], mscorlib
+System.Func`2[[System.Int32, mscorlib],[System.Single, mscorlib]], mscorlib
+System.Func`3[[System.Int32, mscorlib],[System.Int32, mscorlib],[System.Int32, mscorlib]], mscorlib
+System.Func`3[[System.Single, mscorlib],[System.Single, mscorlib],[System.Int32, mscorlib]], mscorlib
+System.Func`2[[System.String, mscorlib],[System.Single, mscorlib]], mscorlib
+System.Func`2[[System.String, mscorlib],[System.Int32, mscorlib]], mscorlib
+System.Func`2[[System.String, mscorlib],[System.Boolean, mscorlib]], mscorlib
+System.Func`2[[System.Single, mscorlib],[System.Boolean, mscorlib]], mscorlib
+System.Func`2[[System.Boolean, mscorlib],[System.Boolean, mscorlib]], mscorlib
+System.Func`2[[System.Boolean, mscorlib],[System.Single, mscorlib]], mscorlib
+System.Func`1[[UnityEngine.Color, UnityEngine.CoreModule]], mscorlib
+System.Action`1[[UnityEngine.Color, UnityEngine.CoreModule]], mscorlib
+System.Func`1[[UnityEngine.Quaternion, UnityEngine.CoreModule]], mscorlib
+System.Action`1[[UnityEngine.Quaternion, UnityEngine.CoreModule]], mscorlib
+System.Func`1[[UnityEngine.Vector2, UnityEngine.CoreModule]], mscorlib
+System.Action`1[[UnityEngine.Vector2, UnityEngine.CoreModule]], mscorlib
+System.Func`1[[UnityEngine.Vector3, UnityEngine.CoreModule]], mscorlib
+System.Action`1[[UnityEngine.Vector3, UnityEngine.CoreModule]], mscorlib
+System.Func`1[[UnityEngine.Vector4, UnityEngine.CoreModule]], mscorlib
+System.Action`1[[UnityEngine.Vector4, UnityEngine.CoreModule]], mscorlib
+System.Action`1[[System.Single, mscorlib]], mscorlib
+System.Action`1[[System.Int32, mscorlib]], mscorlib
+System.Action`1[[System.Boolean, mscorlib]], mscorlib
+System.Action`2[[System.String, mscorlib],[System.Single, mscorlib]], mscorlib
+System.Action`2[[System.String, mscorlib],[System.Int32, mscorlib]], mscorlib
+System.Action`2[[System.String, mscorlib],[System.Boolean, mscorlib]], mscorlib
+System.Action`2[[System.Single, mscorlib],[System.Single, mscorlib]], mscorlib
+System.Action`2[[System.Int32, mscorlib],[System.Int32, mscorlib]], mscorlib
